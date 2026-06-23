@@ -1,0 +1,90 @@
+# Dependency directories
+node_modules/
+jspm_packages/
+web_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+out/
+.next/
+.nuxt/
+.cache/
+.parcel-cache/
+/target/
+**/target/
+
+# Tauri generated files
+**/src-tauri/gen/schemas
+
+# SQLite and databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite-journal
+*.sqlite3
+*.sqlite3-journal
+rtk_tracking.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Environment and Secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+credentials.json
+secrets.json
+*.secret
+
+
+# IDE and Editors
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*~
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Project / Agent specific configurations
+opencode.json
+opencode.jsonc
+.opencode/
+.agents/
+.rtk/
+.claude/
+.vitals/
+.worktrees/
+.fastembed_cache/
+rtk/
+
+# Test/Benchmark/Temp artifacts
+*.cast.bak
+scripts/benchmark/diff/
+scripts/benchmark/rtk/
+scripts/benchmark/unix/
+benchmark-report.md
+claudedocs
+.omc

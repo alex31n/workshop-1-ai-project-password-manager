@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVault - Architecture Report</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #171717 0%, #000000 100%);
+            color: #e5e5e5;
+            padding: 40px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(90deg, #ffffff 0%, #b9b9b9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 40px 0 20px 0;
+            color: #ffffff;
+        }
+        h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 24px 0 12px 0;
+            color: #cccccc;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge-tech {
+            background: #3b82f6;
+            color: white;
+        }
+        .badge-rust {
+            background: #e34c26;
+            color: white;
+        }
+        .badge-security {
+            background: #10b981;
+            color: white;
+        }
+        .badge-ui {
+            background: #8b5cf6;
+            color: white;
+        }
+        .box {
+            background: #1e1e1e;
+            border: 2px solid #374151;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 12px 0;
+        }
+        .box-ui {
+            border-color: #8b5cf6;
+        }
+        .box-rust {
+            border-color: #e34c26;
+        }
+        .box-security {
+            border-color: #10b981;
+        }
+        .flow-arrows {
+            position: relative;
+            padding: 40px 0;
+        }
+        .flow-arrows::before, .flow-arrows::after {
+            content: '⇩';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 32px;
+            color: #6b7280;
+        }
+        .flow-arrows::before {
+            top: -40px;
+        }
+        .flow-arrows::after {
+            top: 100%;
+            margin-top: -40px;
+        }
+        .node {
+            position: relative;
+            display: inline-block;
+        }
+        .node-content {
+            background: #2d2d2d;
+            border: 3px solid #ffffff;
+            border-radius: 10px;
+            padding: 20px;
+            width: 200px;
+        }
+        .node-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #d4d4d4;
+        }
+        .node-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .component-tree {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .component-tree .level {
+            display: flex;
+            gap: 16px;
+        }
+        .component {
+            background: #252525;
+            border: 2px solid #4b5563;
+            border-radius: 8px;
+            padding: 12px 16px;
+            width: 180px;
+        }
+        .component-header {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .component-method {
+            font-size: 11px;
+            color: #a3a3a3;
+            margin-top: 4px;
+        }
+        .table-preview {
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 12px 0;
+        }
+        .table-row {
+            display: flex;
+            gap: 8px;
+            margin: 6px 0;
+        }
+        .col-name {
+            flex: 0 0 100px;
+        }
+        .col-type {
+            flex: 1;
+            background: #1e1e1e;
+            border-radius: 4px;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+        .security-shield {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid #10b981;
+            border-radius: 20px;
+            color: #10b981;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .step-indicator {
+            display: flex;
+            gap: 8px;
+            margin: 16px 0 24px 0;
+        }
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: #252525;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .step-number {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .timeline {
+            position: relative;
+            padding-left: 32px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 11px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #4b5563;
+        }
+        .timeline-item {
+            position: relative;
+            padding: 12px 0;
+            display: flex;
+            gap: 16px;
+            margin: 8px 0;
+        }
+        .timeline-item:nth-child(2n) .timeline-content {
+            background: #1e1e1e;
+        }
+        .timeline-content {
+            flex: 1;
+            background: #252525;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid;
+        }
+        .timeline-phase1 { border-left-color: #3b82f6; }
+        .timeline-phase2 { border-left-color: #10b981; }
+        .timeline-phase3 { border-left-color: #f59e0b; }
+        .timeline-phase4 { border-left-color: #6366f1; }
+        .timeline-label {
+            font-size: 12px;
+            color: #a3a3a3;
+            font-weight: 600;
+        }
+        .security-check {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid #10b981;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 8px 0;
+        }
+        .code-snippet {
+            background: #1a1a1a;
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'SF Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
+            font-size: 11px;
+            overflow-x: auto;
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        .code-keyword { color: #c084fc; }
+        .code-string { color: #86efac; }
+        .code-function { color: #fbbf24; }
+        .flow-diagram {
+            background: #000000;
+            border: 2px dashed #4b5563;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 12px 0;
+        }
+        .flow-diagram .layer {
+            border-bottom: 2px dashed #4b5563;
+            padding: 16px 0;
+            text-align: center;
+        }
+        .flow-diagram .layer:last-child {
+            border-bottom: none;
+        }
+        .flow-icon {
+            display: inline-block;
+            font-size: 48px;
+            margin: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 SecureVault Architecture</h1>
+        <p style="font-size: 15px; color: #9ca3af; margin-bottom: 32px;">
+            Local-first encrypted password manager for macOS using Next.js and Tauri
+        </p>
+
+        <!-- Architecture Diagram -->
+        <div class="flow-diagram">
+            <div class="layer">
+                <strong>🌐 NEXT.JS 14+</strong>
+                <div class="component-tree">
+                    <div class="level">
+                        <div class="component" style="border-color: #3b82f6;">
+                            <div class="component-header">Pages (App Router)</div>
+                            <div class="component-method">(login)</div>
+                            <div class="component-method">(dashboard)</div>
+                            <div class="component-method">(settings)</div>
+                        </div>
+                        <div class="component" style="border-color: #8b5cf6;">
+                            <div class="component-header">Components</div>
+                            <div class="component-method">Sidebar.tsx</div>
+                            <div class="component-method">TopNav.tsx</div>
+                            <div class="component-method">AuthPages</div>
+                            <div class="component-method">EntryList</div>
+                            <div class="component-method">EntryForm</div>
+                        </div>
+                    </div>
+                    <div class="level" style="opacity: 0.8;">
+                        <div class="component" style="width: 140px;">
+                            <div class="component-header">State</div>
+                            <div class="component-method">auth-store.ts</div>
+                            <div class="component-method">entries-store.ts</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layer" style="height: 60px;">
+                <strong>🔗 Tauri Bridge</strong>
+                <div style="font-size: 14px; color: #6b7280;">TypeScript ↔ Rust Bridge</div>
+            </div>
+            <div class="layer">
+                <strong>⚙️ TAURI 2.0 (Rust)</strong>
+                <div class="component-tree">
+                    <div class="level">
+                        <div class="component box-rust" style="width: 180px;">
+                            <div class="component-header">Auth Commands</div>
+                            <div class="component-method">auth_register()</div>
+                            <div class="component-method">auth_login()</div>
+                            <div class="component-method">auth_logout()</div>
+                        </div>
+                        <div class="component box-rust" style="width: 180px;">
+                            <div class="component-header">Encryption 🔒</div>
+                            <div class="component-method">derive_key() Argon2</div>
+                            <div class="component-method">encrypt_entries() AES-GCM</div>
+                            <div class="component-method">decrypt_entries() AES-GCM</div>
+                        </div>
+                        <div class="component box-rust" style="width: 180px;">
+                            <div class="component-header">Database</div>
+                            <div class="component-method">entry_create()</div>
+                            <div class="component-method">entry_read()</div>
+                            <div class="component-method">entry_update()</div>
+                            <div class="component-method">entry_delete()</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Structure -->
+    <div class="container">
+        <h2>📁 File Structure</h2>
+
+        <div class="box box-ui">
+            <strong>Next.js Frontend (src/)</strong>
+            <div style="padding-left: 16px; font-size: 13px; color: #9ca3af; margin-top: 8px;">
+                <div style="padding: 4px 0;">pages/
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">(login).tsx</span>
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">(dashboard).tsx</span>
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">(settings).tsx</span>
+                </div>
+                <div style="padding: 4px 0;">components/layout/
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">sidebar.tsx</span>
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">top-navbar.tsx</span>
+                </div>
+                <div style="padding: 4px 0;">components/auth/
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">master-password-entry.tsx</span>
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">login-page.tsx</span>
+                </div>
+                <div style="padding: 4px 0;">components/entries/
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">password-list.tsx</span>
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">password-form.tsx</span>
+                </div>
+                <div style="padding: 4px 0;">providers/
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">encryption-provider.ts</span>
+                </div>
+                <div style="padding: 4px 0;">store/
+                    <span style="padding: 2px 6px; border-radius: 4px; background: #1e1e1e; color: #cccccc; font-size: 11px;">auth-store.ts</span>
+                    <div style="padding: 2px 6px; color: #a3a3a3;">entries-store.ts</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="box box-rust">
+            <strong>Tauri Backend (src-tauri/src/)</strong>
+            <div style="padding-left: 16px; font-size: 13px; color: #9ca3af; margin-top: 8px;">
+                <div style="padding: 4px 0;">main.rs</div>
+                <div style="padding: 4px 0;">lib.rs</div>
+                <div style="padding: 4px 0;">commands.rs</div>
+                <div style="padding: 4px 0;">encryption.rs 🔒</div>
+                <div style="padding: 4px 0;">database.rs</div>
+                <div style="padding: 4px 0;">Cargo.toml</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Database Schema -->
+    <div class="container">
+        <h2>🗄️ Database Schema (SQLite)</h2>
+
+        <div class="box-security">
+            <span><strong>🔒 Security Note</strong></span>
+            <p style="font-size: 12px; color: #9ca3af; margin-top: 8px;">
+                Master password is NEVER stored. Only salt and encrypted entries exist in database.
+            </p>
+        </div>
+
+        <h3>Users Table</h3>
+        <div class="table-preview">
+            <div class="table-row">
+                <span class="col-name"><strong>id</strong></span>
+                <span class="col-type">INTEGER PRIMARY KEY</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>master_salt</strong></span>
+                <span class="col-type">TEXT</span>
+                <span class="col-name">Hex-encoded 32-byte random salt</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>created_at</strong></span>
+                <span class="col-type">DATETIME NOT NULL</span>
+            </div>
+        </div>
+
+        <h3>Entries Table</h3>
+        <div class="table-preview">
+            <div class="table-row">
+                <span class="col-name"><strong>id</strong></span>
+                <span class="col-type">INTEGER PRIMARY KEY</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>user_id</strong></span>
+                <span class="col-type">INTEGER REFERENCES users(id)</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>url</strong></span>
+                <span class="col-type">TEXT NOT NULL</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>username</strong></span>
+                <span class="col-type">TEXT</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>password_hash</strong></span>
+                <span class="col-type">TEXT NOT NULL 🔒</span>
+                <span style="font-size: 11px; color: #9ca3af;">Hashed password for quick search</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>encrypted_data</strong></span>
+                <span class="col-type">BLOB NOT NULL 🔒</span>
+                <span style="font-size: 11px; color: #9ca3af;">Actual encrypted content (AES-GCM)</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>metadata_json</strong></span>
+                <span class="col-type">TEXT NOT NULL</span>
+                <span style="font-size: 11px; color: #9ca3af;">{tags: [], created_at, updated_at, key_version}</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>created_at</strong></span>
+                <span class="col-type">DATETIME</span>
+            </div>
+            <div class="table-row">
+                <span class="col-name"><strong>updated_at</strong></span>
+                <span class="col-type">DATETIME</span>
+            </div>
+            <div class="table-row">
+                <span style="flex: 1;"><span style="color: #fbbf24;">UNIQUE</span></span>
+                <span style="color: #a3a3a3;">(user_id, id)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Encryption Flow -->
+    <div class="container">
+        <h2>🔐 Encryption Flow</h2>
+
+        <div class="box-security">
+            <strong>Key Derivation</strong>
+            <div class="code-snippet">
+<span class="code-keyword">pub fn derive_key</span>(password: &<span style="color: #c084fc">str</span>) -> Result<[u8; 32], Error> {
+    <span class="code-function">Argon2id</span>(password, salt=32_bytes, iterations=100000, len=32, hash=SHA256)
+</div>
+
+<span class="code-keyword">Args:</span>
+<span style="color: #c084fc">salt:</span> Random if first time, stored salt otherwise
+
+<span class="code-keyword">Returns:</span>
+<span style="color: #c084fc">[u8; 32]</span> - AES-256 encryption key
+            </div>
+
+            <div class="code-snippet">
+<span class="code-keyword">pub fn encrypt_entries</span>(entries: &[Entry], key: &<[u8; 32]>) -> Result<String> {
+    <span class="code-keyword">Serialize</span> entries to JSON
+    <span class="code-keyword">aes_gcm</span>: Encrypt(JSON, IV=16_bytes, key=32_bytes)
+    <span class="code-keyword">Return</span> Base64(AES_GCM_Cipher)
+}
+            </div>
+
+            <div class="code-snippet">
+<span class="code-keyword">pub fn decrypt_entries</span>(encrypted: String, key: &<[u8; 32]>) -> Result<Entry> {
+    <span class="code-keyword">AES_GCM_Decrypt</span>(Base64, key)
+    <span class="code-keyword">Deserialize</span> to Entry struct
+    <span class="code-keyword">Return</span> decrypted entry
+}
+            </div>
+        </div>
+
+        <div class="timeline">
+            <div class="timeline-item timeline-phase1">
+                <div class="step-number">1</div>
+                <div class="timeline-content timeline-phase1">
+                    <strong>User enters master password</strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">User input at login</div>
+                </div>
+            </div>
+            <div class="timeline-item timeline-phase1">
+                <div class="step-number">2</div>
+                <div class="timeline-content timeline-phase1">
+                    <strong>Derive encryption key</strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">Argon2id KDF with salt</div>
+                </div>
+            </div>
+            <div class="timeline-item timeline-phase1">
+                <div class="step-number">3</div>
+                <div class="timeline-content timeline-phase1">
+                    <strong>Encrypt operations</strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">All database operations use AES-GCM</div>
+                </div>
+            </div>
+            <div class="timeline-item timeline-phase1">
+                <div class="step-number">4</div>
+                <div class="timeline-content timeline-phase1">
+                    <strong>Session validation</strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">Compare entered password with decrypted master_pass from entry</div>
+                </div>
+            </div>
+            <div class="timeline-item timeline-phase1">
+                <div class="step-number">5</div>
+                <div class="timeline-content timeline-phase1">
+                    <strong>Access grant</strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">If matches: persist session, allow entry access</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Command Interface -->
+    <div class="container">
+        <h2>🔌 Tauri Command Interface (TypeScript)</h2>
+
+        <div class="box box-rust">
+            <strong>Authentication Commands</strong>
+            <pre style="background: #1a1a1a; padding: 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; font-size: 12px;">
+<span class="code-keyword">type</span> AuthRegisterParams = {
+    master<Span style="color: #fbbf24">Password</span>: <Span style="color: #c084fc">string</Span>;
+    confirmPassword: <Span style="color: #c084fc">string</span>;
+};
+
+interface LoginResult {
+    isAuthenticated: boolean;
+    sessionExpired: boolean;
+    error?: <Span style="color: #c084fc">string</span>;
+}
+
+// @ts: command(auth_register)
+<span class="code-keyword">async function</span> auth_register(params: AuthRegisterParams): <Span style="code-keyword">Promise</span><<LoginResult>>;
+            </pre>
+
+            <pre style="background: #1a1a1a; padding: 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; font-size: 12px;">
+<span class="code-keyword">type</span> AuthLoginParams = {
+    masterPassword: <Span style="color: #c084fc">string</span>;
+};
+
+interface LogoutResult {
+    sessionCleared: boolean;
+}
+            </pre>
+        </div>
+
+        <div class="box box-rust">
+            <strong>Entry Commands</strong>
+            <pre style="background: #1a1a1a; padding: 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; font-size: 12px;">
+<span class="code-keyword">interface</span> Entry {
+    id: number;
+    url: <Span style="color: #c084fc">string</span>;
+    username: <Span style="color: #c084fc">string</span> | <Span style="code-keyword">null</span>;
+    passwordHash: <Span style="color: #c084fc">string</span> 🔒<span style="color: #a3a3a3;"> - Hash, not plaintext</span>;
+    note: <Span style="color: #c084fc">string</span>;
+    tags: <Span style="color: #c084fc">string</span>[];
+    created_at: <Span style="color: #c084fc">Date</span>;
+    updated_at: <Span style="color: #c084fc">Date</span>;
+}
+
+<span class="code-keyword">interface</span> EntryListResult {
+    entries: Entry[];
+    hasMore: boolean;
+    cursor?: number;
+}
+
+// @ts: command(entry_create)
+<span class="code-keyword">async function</span> entry_create(params: {
+    url: <Span style="color: #c084fc">string</span>;
+    password: <Span style="color: #c084fc">string</span>;
+    tags: <Span style="color: #c084fc">string</span>[];
+}): <Promise<CreateEntryResult>>;
+
+// @ts: command(entry_read)
+<span class="code-keyword">async function</span> entry_read(params: {
+    filterBy?: 'url' | 'tags';
+    searchTerm?: <Span style="color: #c084fc">string</span>;
+}): <Promise<EntryListResult>>;
+            </pre>
+        </div>
+    </div>
+
+    <!-- Security Checklist -->
+    <div class="container">
+        <h2>🛡️ Security Checklist</h2>
+
+        <div class="step-indicator">
+            <div class="step" style="border-left: 3px solid #10b981;">
+                <span class="step-number" style="background: #10b981;">1</span>
+                <strong>Master password derived key</strong>
+            </div>
+            <div class="step" style="border-left: 3px solid #10b981;">
+                <span class="step-number" style="background: #10b981;">2</span>
+                <strong>Encrypted data storage</strong>
+            </div>
+            <div class="step" style="border-left: 3px solid #10b981;">
+                <span class="step-number" style="background: #10b981;">3</span>
+                <strong>SQLite in sandboxed directory</strong>
+            </div>
+            <div class="step" style="border-left: 3px solid #10b981;">
+                <span class="step-number" style="background: #10b981;">4</span>
+                <strong>Session encrypted</strong>
+            </div>
+            <div class="step" style="border-left: 3px solid #10b981;">
+                <span class="step-number" style="background: #10b981;">5</span>
+                <strong>No plaintext passwords in memory</strong>
+            </div>
+            <div class="step" style="border-left: 3px solid #10b981;">
+                <span class="step-number" style="background: #10b981;">6</span>
+                <strong>Argon2id memory-hard KDF</strong>
+            </div>
+        </div>
+
+        <div class="security-check">
+            <strong>🔥 NO FIREWALL NEEDED</strong>
+            <p style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">
+                Entire app runs locally - zero network calls, zero external dependencies
+            </p>
+        </div>
+
+        <div class="security-check">
+            <strong>💻 Platform-specific</strong>
+            <p style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">
+                macOS sandbox directory: ~/Library/Application Support/SecureVault
+            </p>
+        </div>
+    </div>
+
+    <!-- Implementation Roadmap -->
+    <div class="container">
+        <h2>🗓️ Implementation Roadmap</h2>
+
+        <div class="timeline">
+            <div class="timeline-item timeline-phase1">
+                <div class="step-number" style="background: #3b82f6;">1</div>
+                <div class="timeline-content timeline-phase1">
+                    <strong><span style="color: #ffffff;">Foundation (Days 1-2)</span></strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">
+                        Setup Next.js + Tauri project<br>
+                        Create Rust backend libs<br>
+                        Implement encryption module (Argon2 + AES-GCM)<br>
+                        Define SQLite schema
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item timeline-phase1">
+                <div class="step-number" style="background: #3b82f6;">2</div>
+                <div class="timeline-content timeline-phase1">
+                    <strong><span style="color: #ffffff;">Encryption Core (Days 3-4)</span></strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">
+                        Write derive_key() in Rust<br>
+                        Write encrypt/decrypt entries() in Rust<br>
+                        Create TypeScript wrapper<br>
+                        Test encryption correctness
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item timeline-phase2">
+                <div class="step-number" style="background: #10b981;">3</div>
+                <div class="timeline-content timeline-phase2">
+                    <strong><span style="color: #ffffff;">Authentication (Days 5-6)</span></strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">
+                        Create login page<br>
+                        Create master password entry page<br>
+                        Implement session persistence<br>
+                        Build auth Zustand store
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item timeline-phase2">
+                <div class="step-number" style="background: #10b981;">4</div>
+                <div class="timeline-content timeline-phase2">
+                    <strong><span style="color: #ffffff;">Entry Management (Days 7-9)</span></strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">
+                        Add entry form (URL, username, password, notes, tags)<br>
+                        Entry list with search/filter<br>
+                        Edit modal<br>
+                        Delete with confirmation<br>
+                        Copy to clipboard
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item timeline-phase3">
+                <div class="step-number" style="background: #f59e0b;">5</div>
+                <div class="timeline-content timeline-phase3">
+                    <strong><span style="color: #ffffff;">UI Polish (Days 10-12)</span></strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">
+                        Sidebar layout<br>
+                        Dark mode implementation<br>
+                        Settings page<br>
+                        Error states & empty states<br>
+                        Loading animations
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item timeline-phase4">
+                <div class="step-number" style="background: #6366f1;">6</div>
+                <div class="timeline-content timeline-phase4">
+                    <strong><span style="color: #ffffff;">Testing & Launch (Days 13-14)</span></strong>
+                    <div style="font-size: 11px; color: #a3a3a3; margin-top: 6px;">
+                        E2E test all flows<br>
+                        Security audit (memory check)<br>
+                        User acceptance testing<br>
+                        Store submission prep
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tech Stack -->
+    <div class="container">
+        <h2>🛠️ Technology Stack</h2>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="box" style="background: linear-gradient(135deg, #1a1aff 0%, #0000cc 100%);">
+                <strong><span style="color: #60a5ff;">📘 Next.js 14+</span></strong>
+                <div style="margin-top: 12px;">App Router, Pages Router, TypeScript, Tailwind CSS, Appium for testing, Image optimization</div>
+            </div>
+
+            <div class="box" style="background: linear-gradient(135deg, #e34c26 0%, #8b1c06 100%);">
+                <strong><span style="color: #fbbf24;">⚙️ Tauri 2.0</span></strong>
+                <div style="margin-top: 12px;">Rust backend, SQLite via tauri-plugin-sql, native macOS integration, small bundle size</div>
+            </div>
+
+            <div class="box" style="background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);">
+                <strong><span style="color: #c084fc;">🔐 Argon2</span></strong>
+                <div style="margin-top: 12px;">Memory-hard password hashing, GPU-resistant, 100k iterations</div>
+            </div>
+
+            <div class="box" style="background: linear-gradient(135deg, #06b644 0%, #047c1c 100%);">
+                <strong><span style="color: #4ade80;">🔒 AES-GCM</span></strong>
+                <div style="margin-top: 12px;">Authenticated encryption, AES-256, Galois/Counter mode, 128-bit IV</div>
+            </div>
+
+            <div class="box" style="background: linear-gradient(135deg, #1f2937 0%, #111827 100%);">
+                <strong><span style="color: #e5e7eb;">📝 SQLite</span></strong>
+                <div style="margin-top: 12px;">Embedded database, encrypted BLOB storage, fast queries</div>
+            </div>
+
+            <div class="box" style="background: linear-gradient(135deg, #fb7185 0%, #dc2626 100%);">
+                <strong><span style="color: #f87171;">⚡ Zod</span></strong>
+                <div style="margin-top: 12px;">Type-safe schema validation, runtime checks</div>
+            </div>
+
+            <div class="box" style="background: linear-gradient(135deg, #f472b6 0%, #db2777 100%);">
+                <strong><span style="color: #f0abfc;">💜 Zustand</span></strong>
+                <div style="margin-top: 12px;">Lightweight state management, tiny bundle size</div>
+            </div>
+
+            <div class="box" style="background: linear-gradient(135deg, #67e8f9 0%, #22d3ee 100%);">
+                <strong><span style="color: #bae6fd;">🎨 Tailwind</span></strong>
+                <div style="margin-top: 12px;">Utility-first CSS, dark mode, responsive, minimal setup</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Flow -->
+    <div class="container">
+        <h2>🔄 Request Flow: Add Entry</h2>
+
+        <div class="flow-diagram" style="margin: 32px 0;">
+            <div style="color: #3b82f6; font-size: 14px;">User:</div>
+            <div class="node" style="transform: translateX(-20px);">
+                <div class="node-content" style="width: 220px;">
+                    <div class="node-icon">📝</div>
+                    <div class="node-label">Frontend Form</div>
+                    <div class="node-label" style="margin-top: 12px;">
+                        url, username, password, note, tags<br>
+                        (plaintext in React state)
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flow-arrows"></div>
+
+            <div style="color: #e34c26; font-size: 14px;">Tauri:</div>
+            <div class="node" style="transform: translateX(20px);">
+                <div class="node-content box-rust">
+                    <div class="node-icon">⚙️</div>
+                    <div class="node-label">Rust Backend</div>
+                    <div class="node-label" style="margin-top: 12px;">
+                        1. Derive key (Argon2)<br>
+                        2. Encrypt entry (AES-GCM)<br>
+                        3. Store in SQLite
+                    </div>
+                </div>
+            </div>
+
+            <div style="color: #10b981; font-size: 14px;">Storage:</div>
+            <div class="node" style="transform: translateX(40px);">
+                <div class="node-content box-security">
+                    <div class="node-icon" style="color: #10b981;">🔐</div>
+                    <div class="node-label">SQLite Encrypted</div>
+                    <div class="node-label" style="margin-top: 12px;">
+                        encrypted_blob<br>
+                        metadata_json
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top: 64px; padding: 24px; background: #1e1e1e; border-radius: 12px; border: 1px solid #374151;">
+        <h2 style="margin: 0;">🚀 Ready to Build?</h2>
+        <p style="color: #9ca3af; font-size: 14px; margin-top: 8px;">
+            Architecture is defined. File structure is clear. Encryption flow is secure. Implementation phases mapped out.
+        </p>
+        <p style="color: #60a5ff; font-size: 14px; margin-top: 12px;">
+            <strong>Next Steps:</strong> Review the visual documentation and proceed with Phase 1 implementation.
+        </p>
+    </div>
+    </div>
+</body>
+</html>
